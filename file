@@ -1,0 +1,139 @@
+import pygame
+import random
+import sys
+
+# 1. Inisialisasi Pygame
+pygame.init()
+
+# 2. Tetapan Skrin
+LEBAR_SKRIN = 800
+TINGGI_SKRIN = 600
+skrin = pygame.display.set_mode((LEBAR_SKRIN, TINGGI_SKRIN))
+pygame.display.set_caption("🚀 Game Elak Meteor")
+
+# 3. Tetapan Warna (RGB)
+HITAM = (0, 0, 0)
+PUTIH = (255, 255, 255)
+MERAH = (255, 0, 0)
+KUNING = (255, 255, 0)
+
+# 4. Tetapan Jam (FPS)
+jam = pygame.time.Clock()
+FPS = 60
+
+# 5. Tetapan Font / Tulisan
+font_utama = pygame.font.SysFont("Helvetica", 30)
+font_besar = pygame.font.SysFont("Helvetica", 50)
+
+def main_game():
+    # Pembolehubah Game
+    roket_lebar = 50
+    roket_tinggi = 60
+    roket_x = LEBAR_SKRIN // 2 - roket_lebar // 2
+    roket_y = TINGGI_SKRIN - 80
+    roket_laju = 7
+
+    meteor_lebar = 40
+    meteor_tinggi = 40
+    meteor_x = random.randint(0, LEBAR_SKRIN - meteor_lebar)
+    meteor_y = -100
+    meteor_laju = 5
+
+    skor = 0
+    nyawa = 3
+    game_over = False
+
+    while True:
+        # ---- A. Mengendali Input/Event ----
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+            
+            # Jika Game Over dan pemain tekan 'R', main semula
+            if game_over and event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_r:
+                    main_game()
+
+        if not game_over:
+            # Pergerakan Roket (Tekan Kekunci Kiri / Kanan)
+            kekunci = pygame.key.get_pressed()
+            if kekunci[pygame.K_LEFT] and roket_x > 0:
+                roket_x -= roket_laju
+            if kekunci[pygame.K_RIGHT] and roket_x < LEBAR_SKRIN - roket_lebar:
+                roket_x += roket_laju
+
+            # ---- B. Kemas Kini Posisi Objek (Pergerakan) ----
+            meteor_y += meteor_laju # Meteor bergerak ke bawah
+
+            # Jika meteor lepas dari skrin bawah
+            if meteor_y > TINGGI_SKRIN:
+                meteor_y = -50
+                meteor_x = random.randint(0, LEBAR_SKRIN - meteor_lebar)
+                skor += 1
+                # Tingkatkan kelajuan meteor setiap 5 skor
+                if skor % 5 == 0:
+                    meteor_laju += 1
+
+            # ---- C. Pengesanan Pelanggaran (Collision) ----
+            kotak_roket = pygame.Rect(roket_x, roket_y, roket_lebar, roket_tinggi)
+            kotak_meteor = pygame.Rect(meteor_x, meteor_y, meteor_lebar, meteor_tinggi)
+
+            if kotak_roket.colliderect(kotak_meteor):
+                nyawa -= 1
+                meteor_y = -50
+                meteor_x = random.randint(0, LEBAR_SKRIN - meteor_lebar)
+                if nyawa <= 0:
+                    game_over = True
+
+        # ---- D. Lukis Objek Pada Skrin ----
+        skrin.fill(HITAM) # Padam skrin lama dengan warna hitam (angkasa)
+
+        if not game_over:
+            # 1. Lukis Bintang-bintang Rawak (Hiasan)
+            for _ in range(10):
+                bx = random.randint(0, LEBAR_SKRIN)
+                by = random.randint(0, TINGGI_SKRIN)
+                pygame.draw.circle(skrin, PUTIH, (bx, by), 1)
+
+            # 2. Lukis Roket (Bentuk Segitiga/Poligon sebagai "Gambar")
+            # Dalam game sebenar, kita boleh masukkan fail gambar .png di sini
+            titik_roket = [
+                (roket_x + roket_lebar // 2, roket_y), # Atas
+                (roket_x, roket_y + roket_tinggi),     # Kiri bawah
+                (roket_x + roket_lebar, roket_y + roket_tinggi) # Kanan bawah
+            ]
+            pygame.draw.polygon(skrin, PUTIH, titik_roket)
+            # Api roket
+            pygame.draw.polygon(skrin, KUNING, [
+                (roket_x + 15, roket_y + roket_tinggi),
+                (roket_x + roket_lebar // 2, roket_y + roket_tinggi + 15),
+                (roket_x + 35, roket_y + roket_tinggi)
+            ])
+
+            # 3. Lukis Meteor (Bulatan Merah)
+            pygame.draw.circle(skrin, MERAH, (meteor_x + meteor_lebar//2, meteor_y + meteor_tinggi//2), meteor_lebar//2)
+
+            # 4. Papar Skor dan Nyawa (Bahasa Melayu)
+            teks_skor = font_utama.render(f"Skor: {skor}", True, PUTIH)
+            teks_nyawa = font_utama.render(f"Nyawa: {'❤️ ' * nyawa}", True, MERAH)
+            skrin.blit(teks_skor, (10, 10))
+            skrin.blit(teks_nyawa, (10, 50))
+
+        else:
+            # Paparan skrin jika kalah
+            teks_tamat = font_besar.render("PERMAINAN TAMAT!", True, MERAH)
+            teks_skor_akhir = font_utama.render(f"Skor Akhir Anda: {skor}", True, PUTIH)
+            teks_semula = font_utama.render("Tekan 'R' untuk Main Semula", True, KUNING)
+            
+            skrin.blit(teks_tamat, (LEBAR_SKRIN // 2 - 200, TINGGI_SKRIN // 2 - 50))
+            skrin.blit(teks_skor_akhir, (LEBAR_SKRIN // 2 - 100, TINGGI_SKRIN // 2 + 20))
+            skrin.blit(teks_semula, (LEBAR_SKRIN // 2 - 170, TINGGI_SKRIN // 2 + 70))
+
+        # Kemas kini paparan skrin
+        pygame.display.flip()
+        jam.tick(FPS)
+
+# Jalankan game
+if __name__ == "__main__":
+    main_game()
